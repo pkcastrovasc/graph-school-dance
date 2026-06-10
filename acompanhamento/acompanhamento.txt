@@ -1,0 +1,56 @@
+explicar o contexto do problema e qual quantidade deve ser maximizada, verificada ou reconstruída;
+Organizar pares de meninos e meninas para um baile escolar, mas tem um limitador nesses pares que são POTENCIAIS PARES (afinidade). Deve ser maximizado uma quantidade máxima de pares, contando que uma pessoa não dance mais de uma vez.
+
+identificar corretamente a origem e explicar o que ela representa no contexto;
+O ponto de origem seria a disponibilidade de todos os meninos para que inicie a disposição de pares.
+
+identificar corretamente o sorvedouro e explicar por que chegar nele representa completar uma alocação, rota, pareamento ou envio de fluxo;
+O sorvedouro confirma a maior quantidade possível de pares, ou seja, quando ele vê a disponibilidade das meninas e aloca para um menino você tem o par e, consequentemente tem o sorvedouro. Assim você terá passado por todo o fluxo, tendo êxito no pareamento.
+
+identificar corretamente os vértices ou camadas da rede e explicar o significado de cada grupo de vértices;
+Grupo 1 -> Source, inicializador do problema. Ele dará o "passe" para que os meninos formem pares com as meninas.
+Grupo 2 -> Meninos, onde será iniciado a construção de pares com as meninas.
+Grupo 3 -> Meninas, onde será finalizado a construção de pares com os meninos.
+Grupo 4 -> Servedouro, onde será confirmado os pares. O que garante a restrição do problema é a aresta que liga o grupo 4 com o grupo 3.
+
+
+qual é a origem, qual é o sorvedouro e por que essa escolha faz sentido:
+Origem: Criamos um nó de origem artificial (S). 
+Sorvedouro: Criamos um nó de destino artificial (T).
+precisamos que o fluxo" corra de uma única fonte para um único destino. Como o enunciado quer emparelhar meninos com meninas, pensamos no flux-*o como "o direito de dançar". Esse direito nasce em S, passa por um menino, atravessa para uma menina com quem ele aceita dançar e morre em T. A quantidade total de fluxo que consegue ir de S para T representará exatamente o número máximo de casais formados.
+
+quais arestas são criadas, em que direção e com quais capacidades:
+Origem pros meninos, meninos pra meninas, meninas pro sorvedouro.
+Capacidade 1 pra todos.
+
+Por que as capacidades escolhidas representam corretamente as restrições do enunciado:
+Já que um menino só pode dançar com uma menina e vice-versa, a capacidade 1 representa bem este limite.
+
+Qual algoritmo será usado, Ford-Fulkerson ou Edmonds-Karp, e por que essa escolha é adequada para o problema:
+Ford fulkerson, pois como nosso fluxo é unitário, este algoritmo se faz suficientemente simples e eficiente.
+Edmonds-Karp seria justificável se o fluxo máximo fosse muito alto, o que não é o caso. o uso dele já se enquadraria como overshooting
+
+Passo a Passo do Algoritmo (Ford-Fulkerson com DFS)
+Configuração da Instância:
+•	Vértices: Origem (S), Meninos (M1, M2, M3), Meninas (F1, F2), Destino (T).
+•	Restrição de Capacidade: Todas as arestas possuem capacidade inicial estritamente igual a 1 (garantindo a regra do emparelhamento 1 para 1).
+•	Fluxo Inicial: 0.
+
+Iteração 1 (Processando o Menino 1):
+•	Caminho Aumentante: O algoritmo encontra o caminho livre S → M1 → F1 → T.
+•	Gargalo: 1.
+•	Atualização do Grafo Residual: A capacidade das arestas utilizadas é reduzida a 0. São criadas as arestas reversas T → F1 → M1 → S com capacidade 1.
+•	Valor do Fluxo Total: 1 (Par temporário formado: M1 com F1).
+
+Iteração 2 (Processando o Menino 2):
+•	Caminho Aumentante: O fluxo avança S → M2 → F1. Como a aresta F1 → T possui capacidade 0, o algoritmo utiliza a aresta reversa F1 → M1, "devolvendo" o fluxo. O vértice M1 busca sua próxima opção (F2) e segue para T. O caminho completo percorrido é: S → M2 → F1 → M1 → F2 → T.
+•	Gargalo: 1.
+•	Atualização do Grafo Residual: As arestas percorridas têm sua capacidade zerada. O uso da aresta reversa F1 → M1 anula efetivamente o par da Iteração 1. Novas reversas são adicionadas.
+•	Valor do Fluxo Total: 2 (Pares atualizados: M1 com F2, e M2 com F1).
+Iteração 3 (Processando o Menino 3):
+•	Tentativa de Caminho: O fluxo avança S → M3 → F1. A partir de F1, a única via no grafo residual é a aresta reversa apontando para M2. Contudo, M2 não possui outras meninas em sua lista para repassar o fluxo. A busca falha sem alcançar o destino T.
+•	Valor Final do Fluxo: 2.
+ Recuperação da Resposta Final
+A resposta final do emparelhamento é recuperada exclusivamente a partir das arestas originais com fluxo consumido, e não pela análise de vértices alcançáveis.
+•	A Reconstrução Exigida: Ao término da execução, a validação dos pares ocorre inspecionando as arestas centrais (Meninos → Meninas). Se a capacidade residual de uma aresta (M → F) for exatamente 0, isso prova matematicamente que 1 unidade de fluxo passou por ali, confirmando a formação definitiva daquele par de dança. (Em implementações otimizadas, isso equivale a ler o estado final do array de emparelhamento).
+•	A Inadequação dos Vértices Alcançáveis: Analisar os vértices que continuam alcançáveis a partir da Origem (S) no grafo residual não serve para mapear quem fará par com quem. Essa técnica é utilizada especificamente para encontrar o Corte Mínimo (Min-Cut) ou a Cobertura Mínima de Vértices, indicando onde o fluxo total engarrafou, mas sem fornecer as conexões biunívocas (1 para 1) do emparelhamento.
